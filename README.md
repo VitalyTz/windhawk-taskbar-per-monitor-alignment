@@ -77,13 +77,17 @@ tray itself never moves.
 
 ## Compatibility and limits
 
-Windows 11, x64, native taskbar. Developed and tested on Windows 11 26H2 (build
-26300) with Windhawk 1.7.3, on three displays with different resolutions and scales.
-Not supported: Windows 10, ARM64, vertical taskbars, and tools that replace the
+Windows 11 and Windows 10, x64, native taskbar. Developed and tested on Windows 11 26H2
+(build 26300) with Windhawk 1.7.3, on three displays with different resolutions and
+scales. On Windows 10 only the icon alignment is available (Left, Center, Right): its
+Start button is a fixed window, so the Start button settings are ignored there.
+Not supported: ARM64, vertical taskbars, and tools that replace the
 taskbar or change its alignment or layout (ExplorerPatcher, StartAllBack, Start11's
 taskbar features and other Windhawk taskbar-layout mods), see the next section. Start menu and search
 flyouts keep using Windows' own placement. No registry values are changed, and the mod
-doesn't poll, inject input or restart Explorer.
+doesn't inject input or restart Explorer. On Windows 11 it doesn't poll either; the
+Windows 10 path rechecks the button widths four times a second while Center or Right is
+in use, because the classic taskbar reports no event when buttons come and go.
 
 Checked once without problems: a display being removed while the mod was running.
 Not yet checked: many pinned apps on a Right taskbar, auto-hide, and the Widgets
@@ -93,6 +97,37 @@ The mod depends on private `taskbar.dll` symbols and XAML element names, so a Wi
 update can break it. If the core hooks can't be found, the mod refuses to start. The
 XAML-based features (Right icons, Start button placement) are optional: if their
 symbols or elements are missing they stay off and Left/Center still work.
+
+## Windows 10
+
+Windows 10's taskbar is a classic window tree, so none of the Windows 11 hooks apply and
+no `taskbar.dll` symbol is needed; the mod detects Windows 10 at startup and takes this
+path instead.
+
+The icons are moved by shifting the window that holds the task buttons to the right and
+narrowing it by the same amount, so its right edge stays where the tray begins. Which
+window that is matters: a window the taskbar lays out itself puts itself straight back,
+so the mod moves the one a level below that — the task band (`MSTaskSwWClass`) inside
+the rebar on the primary taskbar, and the task list (`MSTaskListWClass`) inside the
+`WorkerW` on the others. The move is applied in that window's `WM_WINDOWPOSCHANGING`,
+*after* its original window procedure has run, because that procedure overwrites a
+position set before it.
+
+The buttons' extent is measured through UI Automation, which cannot be used on a window
+from that window's own thread (MSAA fails outright there), so a helper thread measures
+and posts the result back. The room the container has is read from its siblings — the
+nearest one to its right is where the tray starts — rather than remembered, so nothing
+the mod does can feed back into it. Narrowing a container to exactly its buttons' width
+makes Windows squeeze them, which would shrink the next measurement and move the icons
+again on every pass, so a few pixels of slack are left.
+
+Center centers the buttons on the whole taskbar as far as that room allows, Right pushes
+them to the tray, and Left and *Windows default* leave the taskbar untouched. The extent
+is rechecked on a 250 ms timer while Center or Right is in use, because buttons come and
+go without a window message, and the same tick puts the container back if the taskbar
+has moved it. A display change rescans the taskbars, and because Explorer loads the mod
+before it creates them, the first search is retried for a minute. Disabling the mod
+restores each container's own position.
 
 ## Other taskbar tools can interfere
 

@@ -12,9 +12,9 @@ New-Item -ItemType Directory -Force $output | Out-Null
 # PowerShell edition's native-command quoting reliably.
 $modId = Join-Path $output 'mod_id.h'
 Set-Content -LiteralPath $modId -Encoding ASCII -Value '#define WH_MOD_ID L"taskbar-per-monitor-alignment"'
-& $compiler -include $modId "@$flags" '-UWH_EDITING' -shared -O2 -Wall -Wextra (Join-Path $PSScriptRoot 'taskbar-per-monitor-alignment.wh.cpp') -x none $library -lole32 -loleaut32 -lruntimeobject -luuid -lcomctl32 -o (Join-Path $output 'taskbar-per-monitor-alignment.dll')
+& $compiler -include $modId "@$flags" '-UWH_EDITING' -shared -O2 -Wall -Wextra (Join-Path $PSScriptRoot 'taskbar-per-monitor-alignment.wh.cpp') -x none $library -lole32 -loleaut32 -lruntimeobject -luuid -lcomctl32 -loleacc -o (Join-Path $output 'taskbar-per-monitor-alignment.dll')
 if ($LASTEXITCODE) { throw "Mod compilation failed: $LASTEXITCODE" }
-& $compiler -include $modId "@$flags" (Join-Path $PSScriptRoot 'tests.cpp') -lole32 -loleaut32 -lruntimeobject -luuid -lcomctl32 -o (Join-Path $output 'tests.exe')
+& $compiler -include $modId "@$flags" (Join-Path $PSScriptRoot 'tests.cpp') -lole32 -loleaut32 -lruntimeobject -luuid -lcomctl32 -loleacc -o (Join-Path $output 'tests.exe')
 if ($LASTEXITCODE) { throw "Test compilation failed: $LASTEXITCODE" }
 # Windhawk's target runtime imports use .whl names, not the compiler-host DLLs.
 $runtime = Join-Path $WindhawkPath 'Compiler\x86_64-w64-mingw32\bin'

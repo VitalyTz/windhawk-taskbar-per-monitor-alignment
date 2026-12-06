@@ -148,6 +148,19 @@ int main() {
     g_unloading = true;
     assert(OverrideAlignment(object, 1) == 1);
 
+    // Windows 10 offsets: a 1000 px parent at x=100 on a 1200 px taskbar, 300 px of buttons.
+    assert(Win10Offset(kLeft, 1000, 300, 2, 100, 0, 1200) == 0);
+    assert(Win10Offset(kWindowsDefault, 1000, 300, 2, 100, 0, 1200) == 0);
+    // Right puts the last button's edge at the container's own right edge.
+    assert(Win10Offset(kRight, 1000, 300, 2, 100, 0, 1200) == 700);
+    assert(Win10Offset(kCenter, 1000, 300, 0, 100, 0, 1200) == 350);  // Centered on 600.
+    assert(Win10Offset(kCenter, 1000, 300, 0, 100, 0, 400) == 0);     // Clamped to the left.
+    assert(Win10Offset(kCenter, 1000, 300, 0, 100, 0, 3000) == 700);  // Clamped to the right.
+    // A container with no room to spare is left alone.
+    assert(Win10Offset(kRight, 1000, 1000, 0, 100, 0, 1200) == 0);
+    assert(Win10Offset(kCenter, 1000, 1000, 0, 100, 0, 1200) == 0);   // Full: nothing to move.
+    assert(Win10Offset(kCenter, 1000, 0, 0, 100, 0, 1200) == 0);      // Nothing measured yet.
+
     // Live check of the display-configuration lookup. Skipped where no active
     // display path is reported, for example a session without a desktop.
     RebuildDisplayNames();
