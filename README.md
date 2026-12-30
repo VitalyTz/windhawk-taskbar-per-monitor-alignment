@@ -86,7 +86,7 @@ Windows 11 and Windows 10, x64, native taskbar. Developed and tested on Windows 
 scales, and on Windows 10 22H2 (build 19045) with Windhawk 2.0 beta 1 on two displays.
 On Windows 10 only the icon alignment is available (Left, Center, Right): its
 Start button is a fixed window, so the Start button settings are ignored there.
-Not supported: ARM64, vertical taskbars, and tools that replace the
+Not supported: ARM64, vertical taskbars, right-to-left display languages on Windows 10, and tools that replace the
 taskbar or change its alignment or layout (ExplorerPatcher, StartAllBack, Start11's
 taskbar features and other Windhawk taskbar-layout mods), see the next section. Start menu and search
 flyouts keep using Windows' own placement. No registry values are changed, and the mod
@@ -121,9 +121,8 @@ the rebar on the primary taskbar, and the task list (`MSTaskListWClass`) inside 
 *after* its original window procedure has run, because that procedure overwrites a
 position set before it.
 
-The buttons' extent is measured through MSAA, with UI Automation as a fallback. Neither
-can be used on a window from that window's own thread, so a helper thread measures and
-posts the result back. The room the container has is read from its siblings — the
+The buttons' extent is measured through MSAA, which can't be used on a window from
+that window's own thread, so a helper thread measures and posts the result back. The room the container has is read from its siblings — the
 nearest one to its right is where the tray starts — rather than remembered, so nothing
 the mod does can feed back into it.
 
