@@ -79,7 +79,8 @@ tray itself never moves.
 
 Windows 11 and Windows 10, x64, native taskbar. Developed and tested on Windows 11 26H2
 (build 26300) with Windhawk 1.7.3, on three displays with different resolutions and
-scales. On Windows 10 only the icon alignment is available (Left, Center, Right): its
+scales, and on Windows 10 22H2 (build 19045) with Windhawk 2.0 beta 1 on two displays.
+On Windows 10 only the icon alignment is available (Left, Center, Right): its
 Start button is a fixed window, so the Start button settings are ignored there.
 Not supported: ARM64, vertical taskbars, and tools that replace the
 taskbar or change its alignment or layout (ExplorerPatcher, StartAllBack, Start11's
@@ -104,22 +105,21 @@ Windows 10's taskbar is a classic window tree, so none of the Windows 11 hooks a
 no `taskbar.dll` symbol is needed; the mod detects Windows 10 at startup and takes this
 path instead.
 
-The icons are moved by shifting the window that holds the task buttons to the right and
-narrowing it by the same amount, so its right edge stays where the tray begins. Which
-window that is matters: a window the taskbar lays out itself puts itself straight back,
+The icons are moved by shifting the window that holds the task buttons to the right
+without resizing it; its parent clips it where the tray begins. Narrowing it would make
+Windows squeeze the buttons, which would shrink the next measurement. Which window that
+is matters: a window the taskbar lays out itself puts itself straight back,
 so the mod moves the one a level below that — the task band (`MSTaskSwWClass`) inside
 the rebar on the primary taskbar, and the task list (`MSTaskListWClass`) inside the
 `WorkerW` on the others. The move is applied in that window's `WM_WINDOWPOSCHANGING`,
 *after* its original window procedure has run, because that procedure overwrites a
 position set before it.
 
-The buttons' extent is measured through UI Automation, which cannot be used on a window
-from that window's own thread (MSAA fails outright there), so a helper thread measures
-and posts the result back. The room the container has is read from its siblings — the
+The buttons' extent is measured through MSAA, with UI Automation as a fallback. Neither
+can be used on a window from that window's own thread, so a helper thread measures and
+posts the result back. The room the container has is read from its siblings — the
 nearest one to its right is where the tray starts — rather than remembered, so nothing
-the mod does can feed back into it. Narrowing a container to exactly its buttons' width
-makes Windows squeeze them, which would shrink the next measurement and move the icons
-again on every pass, so a few pixels of slack are left.
+the mod does can feed back into it.
 
 Center centers the buttons on the whole taskbar as far as that room allows, Right pushes
 them to the tray, and Left and *Windows default* leave the taskbar untouched. The extent

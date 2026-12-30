@@ -73,7 +73,7 @@ Disabling the mod puts every taskbar back to Windows' own layout.
 
 Windows 11 and Windows 10, 64-bit, native taskbar only. Tested on Windows 11 26H2
 (build 26300) with Windhawk 1.7.3, on three displays with different resolutions and
-scales.
+scales. Tested on Windows 10 22H2 (build 19045) with Windhawk 2.0 beta 1, on two displays.
 
 **Windows 10:** icons can be Left, Center or Right per monitor, horizontal taskbars
 only. The mod moves the window that holds the task buttons and checks the buttons'
@@ -1180,12 +1180,21 @@ void RequestLayout(HWND hwnd, bool wantRight, int startMode) {
         Wh_Log(L"Subclassing taskbar window %p failed", hwnd);
         return;
     }
-    std::lock_guard lock(g_mutex);
-    auto& entry = g_applyRequests[hwnd];
-    if (entry.pending && entry.value == packed) return;
-    entry.pending = true;
-    entry.value = packed;
-    PostMessageW(hwnd, g_applyMessage, 0, packed);
+    {
+        std::lock_guard lock(g_mutex);
+        if (!g_unloading) {
+            auto& entry = g_applyRequests[hwnd];
+            if (entry.pending && entry.value == packed) return;
+            entry.pending = true;
+            entry.value = packed;
+            PostMessageW(hwnd, g_applyMessage, 0, packed);
+            return;
+        }
+    }
+    // Wh_ModBeforeUninit has already collected the windows to restore and won't see
+    // this one, so undo the subclass added above.
+    if (needSubclass)
+        WindhawkUtils::RemoveWindowSubclassFromAnyThread(hwnd, TaskbarSubclassProc);
 }
 
 // Asks every taskbar to read its settings again. With wait set the delivery is
@@ -1224,9 +1233,9 @@ void RefreshLayouts() {
 // The Windows 10 taskbar is a classic window tree with no XAML and no taskbar.dll
 // settings object: the buttons live in an MSTaskListWClass window, always laid out from
 // its left edge. Center and Right are done by moving the window that holds them to the
-// right and narrowing it by the same amount, so its right edge stays where the tray
-// begins. Left and Windows default leave the taskbar as it is, and the Start button
-// placement has no equivalent here, Windows 10's Start button being a fixed window.
+// right without resizing it; its parent clips it where the tray begins. Left and Windows
+// default leave the taskbar as it is, and the Start button placement has no equivalent
+// here, Windows 10's Start button being a fixed window.
 //
 // Which window is moved matters. Every window the taskbar lays out itself puts itself
 // straight back, so the one to move is a level below that: the task band inside the
@@ -1744,17 +1753,30 @@ void Win10Refresh() {
 
 void Win10Uninit() {
     g_unloading = true;
+    // The helper thread runs this module's code and can subclass windows, so it has to
+    // be gone before the windows are collected.
+    if (g_measureThread) {
+        SetEvent(g_measureEvent);
+        WaitForSingleObject(g_measureThread, INFINITE);
+        CloseHandle(g_measureThread);
+        g_measureThread = nullptr;
+    }
     std::vector<HWND> containers, watchers;
     {
         std::lock_guard lock(g_mutex);
-        for (const auto& entry : g_win10Lists) containers.push_back(entry.first);
         watchers.assign(g_win10Watchers.begin(), g_win10Watchers.end());
+    }
+    // Also waits out a rescan running on the taskbar's thread, the only other place
+    // that subclasses windows.
+    for (HWND watcher : watchers) SendMessageW(watcher, g_applyMessage, kTeardown, 0);
+    {
+        std::lock_guard lock(g_mutex);
+        for (const auto& entry : g_win10Lists) containers.push_back(entry.first);
     }
     // Plain blocking sends: each window restores its own layout on its own thread
     // before the subclass and this module go away. The entries stay until then, as the
     // restore needs where the taskbar naturally puts each container.
     for (HWND container : containers) SendMessageW(container, g_applyMessage, kTeardown, 0);
-    for (HWND watcher : watchers) SendMessageW(watcher, g_applyMessage, kTeardown, 0);
     for (HWND container : containers)
         WindhawkUtils::RemoveWindowSubclassFromAnyThread(container, Win10ListProc);
     for (HWND watcher : watchers)
@@ -1763,12 +1785,6 @@ void Win10Uninit() {
         std::lock_guard lock(g_mutex);
         g_win10Lists.clear();
         g_win10Watchers.clear();
-    }
-    if (g_measureThread) {
-        SetEvent(g_measureEvent);
-        WaitForSingleObject(g_measureThread, 5000);
-        CloseHandle(g_measureThread);
-        g_measureThread = nullptr;
     }
     if (g_measureEvent) CloseHandle(g_measureEvent);
     g_measureEvent = nullptr;
