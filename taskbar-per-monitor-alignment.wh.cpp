@@ -1,7 +1,7 @@
 // ==WindhawkMod==
 // @id              taskbar-per-monitor-alignment
 // @name            Per-monitor taskbar icon alignment
-// @description     Choose icon alignment (Left, Center, Right) and Start button placement (Left, Right) independently for each monitor (Windows 11; icons only on Windows 10).
+// @description     Choose icon alignment (Left, Center, Right) on Windows 10 and 11, and Start button placement (Left, Right) on Windows 11, separately for each monitor.
 // @version         1.1.0
 // @author          vmTools
 // @github          https://github.com/VitalyTz
@@ -20,11 +20,16 @@
 Choose how the taskbar looks on **each monitor separately**: its icons **Left**,
 **Center**, **Right** or Windows' default, and the **Start button** at the left edge,
 the right edge, or with the icons. Windows only offers one alignment for every
-taskbar, and only Left or Center.
+taskbar, and only Left or Center. On Windows 10 only the icons can be moved, because
+its Start button is fixed.
 
 [![Support on Ko-fi](https://raw.githubusercontent.com/VitalyTz/windhawk-taskbar-per-monitor-alignment/main/docs/support_me_on_kofi_150.png)](https://ko-fi.com/vtools)
 
 Like this mod? You can [support its development on Ko-fi](https://ko-fi.com/vtools).
+
+![Two monitors with different alignments: centered icons on one, left on the other](https://raw.githubusercontent.com/VitalyTz/windhawk-taskbar-per-monitor-alignment/main/docs/two-monitors.png)
+
+On Windows 11 the Start button can be placed separately too:
 
 ![A monitor with centered icons and the Start button at the left edge](https://raw.githubusercontent.com/VitalyTz/windhawk-taskbar-per-monitor-alignment/main/docs/monitor2-overview.jpg)
 
@@ -79,6 +84,8 @@ scales. Tested on Windows 10 22H2 (build 19045) with Windhawk 2.0 beta 1, on two
 only. The mod moves the window that holds the task buttons and checks the buttons'
 extent a few times a second while Center or Right is in use. Windows 10's Start button
 is a fixed window, so the Start button settings have no effect there.
+
+![Centered icons on a Windows 10 taskbar](https://raw.githubusercontent.com/VitalyTz/windhawk-taskbar-per-monitor-alignment/main/docs/windows10-center.png)
 
 On Windows 11 the mod relies on Windows' private taskbar internals. A Windows update
 can change them: if the core hooks can't be found the mod refuses to start, and the

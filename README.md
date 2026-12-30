@@ -1,16 +1,20 @@
 # Per-monitor taskbar icon alignment
 
-A [Windhawk](https://windhawk.net) mod for the native **Windows 11 taskbar**. Every
-monitor gets its own look:
+A [Windhawk](https://windhawk.net) mod for the native **Windows 10 and 11
+taskbar**. Every monitor gets its own look:
 
 * **Icons:** Left, Center, Right, or Windows' default.
-* **Start button:** at the left edge, the right edge, or with the icons.
+* **Start button:** at the left edge, the right edge, or with the icons (Windows 11 only).
 
 Windows itself offers a single alignment for all taskbars, and only Left or Center.
 
 [![Support on Ko-fi](docs/support_me_on_kofi_150.png)](https://ko-fi.com/vtools)
 
 Like this mod? You can [support its development on Ko-fi](https://ko-fi.com/vtools).
+
+![Two monitors with different alignments: centered icons on one, left on the other](docs/two-monitors.png)
+
+On Windows 11 the Start button can be placed separately too:
 
 ![A monitor with centered icons and the Start button at the left edge](docs/monitor2-overview.jpg)
 
@@ -100,6 +104,8 @@ XAML-based features (Right icons, Start button placement) are optional: if their
 symbols or elements are missing they stay off and Left/Center still work.
 
 ## Windows 10
+
+![Centered icons on a Windows 10 taskbar](docs/windows10-center.png)
 
 Windows 10's taskbar is a classic window tree, so none of the Windows 11 hooks apply and
 no `taskbar.dll` symbol is needed; the mod detects Windows 10 at startup and takes this
